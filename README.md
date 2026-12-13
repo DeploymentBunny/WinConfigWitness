@@ -14,6 +14,7 @@ Publishing instructions are in [development](docs/development.md).
 
 - Windows Server with Windows PowerShell 5.1 or PowerShell 7.x.
 - The networking cmdlets and CIM providers used by the selected collectors.
+- The Windows Storage module for disks, partitions, and volumes.
 - The ServerManager module for roles and features. In PowerShell 7, Windows
   PowerShell compatibility may be required to load it.
 - Sufficient permissions to read the selected configuration. Failures are
@@ -46,22 +47,46 @@ some modules have been installed, those completed installations remain in place.
 ```powershell
 Import-Module WinConfigWitness
 
-$baseline = Get-WCWSnapshot -Category Network, Services, WindowsFeatures, Hardware
+$baseline = Get-WCWSnapshot
 $baseline.Categories | Select-Object Name, Status, Error
 Export-WCWSnapshot -Snapshot $baseline -Path .\baseline.json
 
 $reference = Import-WCWSnapshot -Path .\baseline.json
-$current = Get-WCWSnapshot -Category Network, Services, WindowsFeatures, Hardware
+$current = Get-WCWSnapshot
 Compare-WCWSnapshot -Reference $reference -Difference $current
 ```
 
-By default all four categories are captured. Snapshot and comparison results
+For example, to inspect the OS build and most recent boot:
+
+```powershell
+$os = Get-WCWSnapshot -Category OperatingSystem
+$os.Categories | Select-Object Name, Status, Error
+$os.Categories.Records | Where-Object Type -eq OperatingSystem |
+    Select-Object -ExpandProperty Properties
+```
+
+To inspect registered applications and .NET versions:
+
+```powershell
+$software = Get-WCWSnapshot -Category Applications, DotNet
+$software.Categories | Select-Object Name, Status, Error
+($software.Categories | Where-Object Name -eq Applications).Records |
+    Select-Object -ExpandProperty Properties |
+    Format-Table DisplayName, DisplayVersion, Publisher, Scope
+($software.Categories | Where-Object Name -eq DotNet).Records |
+    Select-Object Type, Id, Properties
+```
+
+By default all eight categories are captured. Select categories with
+`-Category` when needed. Snapshot and comparison results
 are PowerShell objects that can be used by scripts or a future UI. A comparison
 returns `Added`, `Removed`, `Changed`, `PropertyAdded`, `PropertyRemoved`, or
 `Unavailable` results. An unavailable category was not captured successfully
 on both sides and cannot be verified; inspect its status and error before
 interpreting the comparison. No results means no differences **among the
 successfully compared categories**.
+Older snapshots without a newly added category produce an `Unavailable` result
+for it when compared with a new default snapshot.
 
 ## Captured configuration and limitations
 
@@ -74,8 +99,24 @@ successfully compared categories**.
 - **Hardware:** computer model and memory total, processors, and physical memory
   modules as reported by CIM. Virtual machines and some hardware may report
   incomplete or variable values.
+- **Storage:** disks, partitions, access paths, and volumes as reported by the
+  Windows Storage module. Free space and operational health are not captured.
+  Disks and volumes without a unique ID cause the category to fail rather than
+  producing an unreliable comparison.
+- **Applications:** named entries in the machine uninstall registry and the
+  current user's uninstall registry. Portable applications, MSIX packages, and
+  other users' installations are not comprehensively inventoried. Use the same
+  collection account when comparing user-specific entries.
+- **OperatingSystem:** OS version, build and update build revision, last boot
+  time in UTC, and hotfixes reported by `Win32_QuickFixEngineering`. A restart
+  is reported as a change. The hotfix list is not a complete Windows Update
+  inventory and does not establish whether the machine is fully patched.
+- **DotNet:** installed .NET Framework registry entries and shared .NET runtime
+  directories in standard Program Files locations. Private or custom runtime
+  installations are not included. The .NET Framework 4 Full profile also
+  reports a version inferred from its `Release` value.
 
-This is not a complete server inventory. Storage configuration, drivers,
+This is not a complete server inventory. Storage pools, drivers,
 Hyper-V, remediation, remote collection, and continuous monitoring are not
 implemented. Snapshot schema version 1 is validated on import and comparison;
 unknown schema versions are rejected.

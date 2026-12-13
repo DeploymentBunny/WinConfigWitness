@@ -13,7 +13,8 @@ changes without automatically modifying the system.
 
 ## What it does
 
-- Captures selected network, service, Windows feature and hardware information.
+- Captures selected network, service, Windows feature, hardware, storage,
+  application, operating system and .NET information.
 - Exports snapshots to JSON and imports them for later comparison.
 - Returns structured PowerShell objects for differences and collection errors.
 - Keeps collection and comparison separate from any future user interface.

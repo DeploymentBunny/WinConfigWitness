@@ -10,6 +10,7 @@ permalink: /installation/
 
 - Windows Server with Windows PowerShell 5.1 or PowerShell 7.x.
 - Networking cmdlets and CIM providers for the selected collectors.
+- The Windows Storage module for the storage collector.
 - ServerManager for Windows roles and features. PowerShell 7 may need Windows
   PowerShell compatibility to load it.
 - Permissions to read the selected configuration.

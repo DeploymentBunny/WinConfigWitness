@@ -9,18 +9,41 @@ permalink: /usage/
 ```powershell
 Import-Module WinConfigWitness
 
-$baseline = Get-WCWSnapshot -Category Network, Services, WindowsFeatures, Hardware
+$baseline = Get-WCWSnapshot
 $baseline.Categories | Select-Object Name, Status, Error
 Export-WCWSnapshot -Snapshot $baseline -Path .\baseline.json
 
 $reference = Import-WCWSnapshot -Path .\baseline.json
-$current = Get-WCWSnapshot -Category Network, Services, WindowsFeatures, Hardware
+$current = Get-WCWSnapshot
 $changes = @(Compare-WCWSnapshot -Reference $reference -Difference $current)
 $changes | Format-Table Category, Type, Id, Property, ChangeType, ReferenceValue, DifferenceValue
 ```
 
-All four categories are captured by default. Select a subset with `-Category`
+To inspect the OS build and most recent boot:
+
+```powershell
+$os = Get-WCWSnapshot -Category OperatingSystem
+$os.Categories | Select-Object Name, Status, Error
+$os.Categories.Records | Where-Object Type -eq OperatingSystem |
+    Select-Object -ExpandProperty Properties
+```
+
+To inspect registered applications and .NET versions:
+
+```powershell
+$software = Get-WCWSnapshot -Category Applications, DotNet
+$software.Categories | Select-Object Name, Status, Error
+($software.Categories | Where-Object Name -eq Applications).Records |
+    Select-Object -ExpandProperty Properties |
+    Format-Table DisplayName, DisplayVersion, Publisher, Scope
+($software.Categories | Where-Object Name -eq DotNet).Records |
+    Select-Object Type, Id, Properties
+```
+
+All eight categories are captured by default. Select a subset with `-Category`
 when appropriate. Compare the same categories on both sides to verify them.
+An older snapshot without a newly added category reports that category as
+`Unavailable` when compared with a new default snapshot.
 
 ## Interpret results
 
