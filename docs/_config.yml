@@ -1,0 +1,4 @@
+title: WinConfigWitness
+description: Windows Server Configuration Change Detection & Verification
+baseurl: /WinConfigWitness
+markdown: kramdown
